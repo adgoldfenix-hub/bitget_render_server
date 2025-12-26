@@ -30,7 +30,7 @@ async function placeFuturesOrder(symbol, side, tradeSide, orderType, size, price
     symbol: symbol,
     productType: "USDT-FUTURES",
     marginMode: "isolated",
-    marginCoin: "USDT",  // <-- OBLIGATOIRE pour éviter l'erreur 400172
+    marginCoin: "USDT",  // Obligatoire
     side: side,
     tradeSide: tradeSide,
     orderType: orderType,
@@ -54,8 +54,6 @@ async function placeFuturesOrder(symbol, side, tradeSide, orderType, size, price
     "locale": "en-US"
   };
 
-  console.log("📤 Envoi ordre Bitget :", bodyObj);
-
   try {
     const res = await axios.post(`${BASE_URL}${endpoint}`, bodyObj, { headers });
     console.log("✅ Ordre passé :", res.data);
@@ -66,19 +64,19 @@ async function placeFuturesOrder(symbol, side, tradeSide, orderType, size, price
   }
 }
 
-// === Webhook ===
+// === Webhook TradingView ===
 app.post("/webhook", async (req, res) => {
   console.log("🚀 Signal reçu :", req.body);
 
   const data = req.body;
-  const symbol = data.symbol || "XRPUSDT";
+  const symbol = data.symbol || "BTCUSDT";
   const action = data.action;
   const orderType = data.orderType || "market";
-  const size = data.qty || 10;
+  const size = data.qty || 0.001;
   const price = data.price || null;
 
   const side = action === "buy" ? "buy" : "sell";
-  const tradeSide = "open";  // "open" pour ouvrir, "close" pour fermer
+  const tradeSide = "open";
 
   try {
     const result = await placeFuturesOrder(symbol, side, tradeSide, orderType, size, price);
@@ -88,7 +86,13 @@ app.post("/webhook", async (req, res) => {
   }
 });
 
+// === ROUTE SÉPARÉE POUR HEALTH CHECK (UptimeRobot & Render awake) ===
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok", message: "Server is alive and ready!" });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`✅ Serveur Bitget Futures prêt sur port ${PORT}`);
+  console.log(`Health check disponible sur /health`);
 });
